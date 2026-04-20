@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Couple App (Chat + Oyunlar)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+  <style>
+    html, body {
+      margin: 0;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #0b0f1a;
+      color: white;
+    }
+
+    input { font-size: 16px; }
+    button { font-size: 14px; }
+
+    /* ACTION MODE THEME */
+    body.action-mode {
+      background: radial-gradient(1200px 800px at 20% 10%, rgba(236,72,153,0.20), transparent 55%),
+                  radial-gradient(900px 700px at 80% 30%, rgba(34,197,94,0.16), transparent 55%),
+                  #070a12;
+    }
+    body.action-mode #inputBar {
+      background: rgba(10, 10, 18, 0.78);
+      border-top-color: rgba(236,72,153,0.22);
+    }
+    body.action-mode .bubble {
+      background: rgba(236, 72, 153, 0.18);
+      border-color: rgba(236, 72, 153, 0.30);
+    }
+    body.action-mode .meBubble {
+      background: rgba(236, 72, 153, 0.30);
+    }
+
+    /* SELECT */
+    #select {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      background: #0b0f1a;
+      z-index: 9999;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .selectCardRow { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+    .selectCard {
+      width: 140px;
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      user-select: none;
+    }
+    .selectCard:active { transform: scale(0.98); }
+
+    .selectRow {
+      width: min(520px, 96vw);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    #roomInput {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 999px;
+      border: none;
+      outline: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+    }
+
+    /* APP */
+    #app { display: none; height: 100vh; }
+
+    /* MENU BUTTON */
+    #menuBtn {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 5000;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* ACTION MODE BUTTON */
+    #actionBtn {
+      position: fixed;
+      top: 10px;
+      left: 98px;
+      z-index: 5000;
+      padding: 8px 12px;
+      background: rgba(236,72,153,0.18);
+      border: 1px solid rgba(236,72,153,0.28);
+      border-radius: 10px;
+      cursor: pointer;
+      user-select: none;
+      display: none;
+    }
+    #actionBtn:active { transform: scale(0.98); }
+
+    /* SIDE MENU */
+    #sideMenu {
+      position: fixed;
+      top: 0;
+      left: -320px;
+      width: 300px;
+      height: 100%;
+      background: #111827;
+      z-index: 4500;
+      padding: 14px;
+      transition: 0.25s;
+      overflow: auto;
+      box-sizing: border-box;
+      border-right: 1px solid rgba(255,255,255,0.08);
+    }
+    #sideMenu.open { left: 0; }
+    #sideMenu h3 { margin: 10px 0 8px; font-size: 14px; opacity: 0.95; }
+    #sideMenu hr { border: none; border-top: 1px solid rgba(255,255,255,0.10); margin: 14px 0; }
+
+    .miniInput {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: none;
+      outline: none;
+      background: rgba(255,255,255,0.08);
+      color: white;
+      box-sizing: border-box;
+      margin-bottom: 8px;
+    }
+    .miniBtn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      background: rgba(255,255,255,0.12);
+      color: white;
+      margin-bottom: 8px;
+    }
+    .miniBtn.primary { background: linear-gradient(135deg, #22c55e, #16a34a); }
+
+    /* CHAT */
+    #chat {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      box-sizing: border-box;
+    }
+    #messages {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 40px 4px 120px 4px;
+    }
+
+    .msgRow { display: flex; flex-direction: column; max-width: 80%; }
+    .left { align-self: flex-start; }
+    .right { align-self: flex-end; }
+
+    .name { font-size: 11px; opacity: 0.6; margin: 0 6px 2px 6px; }
+    .bubble {
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(34, 197, 94, 0.25);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+    .meBubble { background: rgba(34, 197, 94, 0.45); }
+
+    /* MODERN INPUT BAR */
+    #inputBar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(20px);
+      z-index: 5000;
+      box-sizing: border-box;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    #text {
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 999px;
+      border: none;
+      outline: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+      font-size: 15px;
+      transition: 0.2s;
+    }
+    #text:focus {
+      background: rgba(255, 255, 255, 0.15);
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.4);
+    }
+    #sendBtn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s;
+      user-select: none;
+    }
+    #sendBtn:hover { transform: scale(1.06); }
+    #sendBtn:active { transform: scale(0.95); }
+
+    /* TYPING */
+    #typing {
+      position: fixed;
+      bottom: 85px;
+      left: 10px;
+      right: 10px;
+      z-index: 4000;
+      pointer-events: none;
+    }
+    .hidden { display: none; }
+    .typingBox {
+      display: inline-flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      width: fit-content;
+    }
+
+    /* STATUS */
+    #statusBox {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 5000;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      font-size: 12px;
+      max-width: 58vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ACTION BANNER */
+    #actionBanner {
+      position: fixed;
+      top: 54px;
+      left: 10px;
+      right: 10px;
+      z-index: 4800;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(18px);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    body.action-mode #actionBanner {
+      border-color: rgba(236,72,153,0.25);
+      background: rgba(236,72,153,0.12);
+    }
+    #actionBannerTitle { font-size: 13px; font-weight: 600; }
+    #actionBannerDesc { font-size: 12px; opacity: 0.9; margin-top: 2px; white-space: pre-wrap; }
+    #actionBannerLeft { min-width: 0; }
+    #actionBannerTimer {
+      font-size: 12px;
+      opacity: 0.95;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.10);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      bottom: 92px;
+      left: 10px;
+      right: 10px;
+      z-index: 6000;
+      display: none;
+      justify-content: center;
+      pointer-events: none;
+    }
+    #toast > div {
+      background: rgba(0,0,0,0.65);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      padding: 10px 12px;
+      font-size: 13px;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* GAME TABS */
+    .gameTabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    .gameTab {
+      flex: 1 0 30%;
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      color: white;
+      cursor: pointer;
+      user-select: none;
+    }
+    @media (max-width: 420px) {
+      .gameTabs { flex-wrap: wrap; }
+      .gameTab { flex-basis: 46%; }
+    }
+    .gameTab.active {
+      border-color: rgba(34,197,94,0.45);
+      background: rgba(34,197,94,0.15);
+    }
+    .gamePanel { padding: 10px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); }
+
+    /* HANGMAN */
+    #hangWord { font-size: 22px; letter-spacing: 6px; margin: 10px 0 6px; }
+    #hangLives { margin: 0 0 10px; }
+    #turnInfo, #gameInfo, #tttInfo, #rpsInfo { font-size: 13px; opacity: 0.9; }
+    .row2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+    .miniInlineBtn {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      background: rgba(255,255,255,0.12);
+      color: white;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .miniInlineBtn.primary { background: linear-gradient(135deg, #22c55e, #16a34a); }
+
+    /* TTT */
+    .tttGrid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .tttCell {
+      height: 64px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      font-size: 26px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tttCell:active { transform: scale(0.98); }
+
+    /* RPS */
+    .rpsRow { display: flex; gap: 8px; margin-top: 10px; }
+    .rpsBtn {
+      flex: 1;
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      cursor: pointer;
+      user-select: none;
+    }
+    .rpsScore { margin-top: 10px; font-size: 13px; opacity: 0.95; }
+
+    /* WORD CHAIN */
+    #wcHistory {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+    .wcItem {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+    .wcMeta { opacity: 0.75; font-size: 12px; margin-top: 2px; }
+
+    /* THIS OR THAT */
+    .totBox {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.07);
+      font-size: 13px;
+      line-height: 1.35;
+      margin-top: 10px;
+    }
+    .totBtns { display: flex; gap: 8px; margin-top: 10px; }
+    .totBtn {
+      flex: 1;
+      padding: 12px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      cursor: pointer;
+      user-select: none;
+      font-size: 14px;
+    }
+    .totBtn.primary { border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.15); }
+
+    /* TRUTH OR DARE */
+    .todPrompt {
+      margin-top: 10px;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.07);
+      font-size: 14px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      min-height: 78px;
+    }
+    .todBtns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .todBtn {
+      flex: 1 0 46%;
+      padding: 12px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      cursor: pointer;
+      user-select: none;
+      font-size: 14px;
+    }
+    .todBtn.primary { border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.15); }
+  </style>
+</head>
+
+  <body>
+  <div id="menuBtn">☰ Menü</div>
+  <div id="actionBtn">⚡ Oyun Modu</div>
+
+  <div id="sideMenu">
+    <h3>🎮 Oyunlar</h3>
+
+    <div style="margin:8px 0 12px;">
+      <div style="font-size:12px;opacity:0.8;margin-bottom:6px;">🏆 Skor</div>
+      <div id="scoreBoard" style="display:flex;gap:8px;flex-wrap:wrap;font-size:13px;">
+        <div style="padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.10);">Melek: <b id="scoreMelek">0</b></div>
+        <div style="padding:8px 10px;border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.10);">Gökhan: <b id="scoreGokhan">0</b></div>
+      </div>
+    </div>
+
+    <div class="gameTabs">
+      <button id="tab_hangman" class="gameTab active" data-game="hangman">Asmaca</button>
+      <button id="tab_ttt" class="gameTab" data-game="ttt">XOX</button>
+      <button id="tab_rps" class="gameTab" data-game="rps">TKM</button>
+      <button id="tab_wc" class="gameTab" data-game="wc">Zincir</button>
+      <button id="tab_tot" class="gameTab" data-game="tot">Bu/Şu</button>
+      <button id="tab_tod" class="gameTab" data-game="tod">D/C</button>
+    </div>
+
+    <!-- HANGMAN -->
+    <div id="panel_hangman" class="gamePanel">
+      <div id="turnInfo">Sıra: ...</div>
+      <div id="hangWord">_ _ _ _</div>
+      <div id="hangLives">❤️❤️❤️❤️❤️</div>
+
+      <div class="row2">
+        <input id="letter" class="miniInput" maxlength="1" placeholder="Harf" style="margin:0;" />
+        <button id="guessBtn" class="miniInlineBtn primary">Tahmin</button>
+      </div>
+
+      <div class="row2" style="margin-top:8px;">
+        <input id="newWord" class="miniInput" placeholder="Yeni kelime (opsiyonel)" style="margin:0;" />
+        <button id="newHangmanBtn" class="miniInlineBtn">Yeni</button>
+      </div>
+
+      <p id="gameInfo"></p>
+    </div>
+
+    <!-- TTT -->
+    <div id="panel_ttt" class="gamePanel hidden">
+      <div id="tttInfo">...</div>
+      <div class="tttGrid" id="tttGrid"></div>
+      <button id="tttResetBtn" class="miniBtn" style="margin-top:10px;">Yeni Oyun</button>
+    </div>
+
+    <!-- RPS -->
+    <div id="panel_rps" class="gamePanel hidden">
+      <div id="rpsInfo">...</div>
+      <div class="rpsRow">
+        <button class="rpsBtn" data-rps="rock">Taş</button>
+        <button class="rpsBtn" data-rps="paper">Kağıt</button>
+        <button class="rpsBtn" data-rps="scissors">Makas</button>
+      </div>
+      <div class="rpsScore" id="rpsScore">Skor: ...</div>
+      <button id="rpsNextBtn" class="miniBtn" style="margin-top:10px;">Sonraki Tur</button>
+    </div>
+
+    <!-- WORD CHAIN -->
+    <div id="panel_wc" class="gamePanel hidden">
+      <div id="wcInfo">...</div>
+      <div class="row2" style="margin-top:10px;">
+        <input id="wcWord" class="miniInput" placeholder="Kelime yaz" style="margin:0;" />
+        <button id="wcSendBtn" class="miniInlineBtn primary">Gönder</button>
+      </div>
+      <button id="wcNewBtn" class="miniBtn" style="margin-top:10px;">Yeni Oyun</button>
+      <div id="wcHistory"></div>
+    </div>
+
+    <!-- THIS OR THAT -->
+    <div id="panel_tot" class="gamePanel hidden">
+      <div id="totInfo">...</div>
+      <div class="totBox" id="totPrompt">...</div>
+      <div class="totBtns">
+        <button id="totA" class="totBtn" data-tot="A">A</button>
+        <button id="totB" class="totBtn" data-tot="B">B</button>
+      </div>
+
+      <div class="row2" style="margin-top:10px;">
+        <input id="totCustomA" class="miniInput" placeholder="A seçeneği" style="margin:0;" />
+        <input id="totCustomB" class="miniInput" placeholder="B seçeneği" style="margin:0;" />
+      </div>
+      <button id="totSetBtn" class="miniBtn">Soruyu Değiştir</button>
+      <button id="totNextBtn" class="miniBtn" style="margin-top:8px;">Sonraki Tur</button>
+    </div>
+
+    <!-- TRUTH OR DARE -->
+    <div id="panel_tod" class="gamePanel hidden">
+      <div id="todInfo">...</div>
+      <div class="todPrompt" id="todPromptBox">...</div>
+      <div class="todBtns">
+        <button id="todTruth" class="todBtn primary">Doğruluk</button>
+        <button id="todDare" class="todBtn">Cesaret</button>
+        <button id="todDone" class="todBtn">Bitti (Sırayı Ver)</button>
+        <button id="todNew" class="todBtn">Yeni Oyun</button>
+      </div>
+      <div style="opacity:0.75;font-size:12px;margin-top:8px;">
+        Not: Tekrarı azaltmak için kullanılanlar odada saklanır.
+      </div>
+    </div>
+  </div>
+
+  <div id="select">
+    <h2 style="margin:0;">💜 Couple App</h2>
+    <div style="opacity:0.8;font-size:13px;">Sohbet ederken menüden oyun açıp oynayabilirsiniz.</div>
+
+    <div class="selectRow">
+      <input id="roomInput" placeholder="Oda kodu (örn: melek-gokhan)" value="test" />
+    </div>
+
+    <div class="selectCardRow">
+      <div class="selectCard" id="pickMelek">👼 Melek</div>
+      <div class="selectCard" id="pickGokhan">😎 Gökhan</div>
+    </div>
+
+    <div id="pwBox" class="hidden" style="width:min(520px,96vw);margin-top:10px;">
+      <div style="opacity:0.8;font-size:13px;margin-bottom:8px;">Gökhan için şifre gerekli</div>
+      <div class="selectRow">
+        <input id="pwInput" type="password" placeholder="Şifre" />
+      </div>
+      <div class="selectRow" style="margin-top:10px;">
+        <button id="pwCancel" class="miniInlineBtn">Vazgeç</button>
+        <button id="pwOk" class="miniInlineBtn primary">Giriş</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app">
+    <div id="statusBox">...</div>
+
+    <div id="chat">
+      <div id="actionBanner" class="hidden">
+        <div id="actionBannerLeft">
+          <div id="actionBannerTitle">Oyun modu</div>
+          <div id="actionBannerDesc">...</div>
+        </div>
+        <div id="actionBannerTimer">02:00</div>
+      </div>
+      <div id="messages"></div>
+
+      <div id="typing" class="hidden">
+        <div class="typingBox"><span id="typingText"></span></div>
+      </div>
+    </div>
+
+    <div id="inputBar">
+      <input id="text" placeholder="Mesaj yaz..." />
+      <button id="sendBtn">➤</button>
+    </div>
+  </div>
+
+  <div id="toast"><div id="toastText">...</div></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      push,
+      set,
+      get,
+      onValue,
+      onDisconnect,
+      runTransaction
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseApp = initializeApp({
+      apiKey: "AIzaSyBAvlyYU3xJcCJg3sxpv84QcqHhHsc",
+      authDomain: "contact-23b7b.firebaseapp.com",
+      databaseURL: "https://contact-23b7b-default-rtdb.firebaseio.com"
+    });
+
+    const db = getDatabase(firebaseApp);
+
+    let room = "test";
+    let user = "";
+    const GOKHAN_PASSWORD = localStorage.getItem("gokhanPassword") || "ifuanenginar";
+
+    const state = {
+      chatRef: null,
+      presenceRef: null,
+      typingRef: null,
+      hangmanRef: null,
+      tttRef: null,
+      rpsRef: null,
+      wcRef: null,
+      totRef: null,
+      todRef: null,
+      actionModeRef: null,
+      actionScoresRef: null,
+      actionMetaRef: null
+    };
+
+    const WORDS = [
+      "istanbul", "ankara", "izmir", "sevgi", "mutluluk", "birlik", "bahar",
+      "martı", "papatya", "çikolata", "kahve", "hayal", "yıldız", "müzik"
+    ];
+
+    const WORDCHAIN_START = ["a","b","c","ç","d","e","f","g","ğ","h","ı","i","j","k","l","m","n","o","ö","p","r","s","ş","t","u","ü","v","y","z"];
+
+    const THIS_OR_THAT = [
+      { a: "Film gecesi", b: "Dizi maratonu" },
+      { a: "Evde yemek", b: "Dışarıda yemek" },
+      { a: "Kahve", b: "Çay" },
+      { a: "Tatil: Deniz", b: "Tatil: Dağ" },
+      { a: "Akşam yürüyüşü", b: "Evde oyun" },
+      { a: "Tatlı", b: "Tuzlu" },
+      { a: "Sabahçı", b: "Gececi" },
+      { a: "Romantik komedi", b: "Gerilim" },
+      { a: "Planlı gün", b: "Spontane gün" },
+      { a: "Kedi", b: "Köpek" }
+    ];
+
+    const TOD_TRUTHS = [
+      "Bu aralar en çok neye kafayı takıyorsun?",
+      "Benden ilk etkilendiğin an neydi?",
+      "İlişkimizde en sevdiğin küçük alışkanlığım ne?",
+      "Bugün bir şey değiştirebilsen neyi değiştirirdin?",
+      "Şu an en çok istediğin 3 şey?",
+      "Benden duyunca en mutlu olduğun cümle ne?",
+      "En son ne zaman gerçekten gurur duydun (kendinle)?",
+      "Kendinde geliştirmek istediğin bir özellik?",
+      "Bir günlüğüne görünmez olsan ne yapardın?",
+      "İlişkimizle ilgili en güzel anın hangisi?",
+      "Sende en çok kıskandığım özelliğim hangisi olabilir sence?",
+      "Beni ilk gördüğünde aklından geçen ilk şey?",
+      "İkimiz için hayal ettiğin bir rutin var mı?",
+      "Aşk dilin (ilgi, hediye, söz, dokunuş, zaman) hangisi?",
+      "En utandığın ama komik olan bir anın?",
+      "En büyük küçük korkun ne? (ör. böcek, asansör)",
+      "Hayatında en çok teşekkür etmek istediğin kişi?",
+      "Şu anki haline gelmende en etkili olay?",
+      "Bir daha asla yapmak istemediğin bir şey?",
+      "Sence beni en iyi anlatan 3 kelime?",
+      "Benimle ilgili en tatlı bulduğun şey?",
+      "Senden habersiz öğrendiğim bir şey var mı? (komik/ilginç)",
+      "En sevdiğin çocukluk anın?",
+      "En sevdiğin kokular? (parfüm/yemek/yer)",
+      "Bir anda tatile çıkabilsek nereye gidelim?",
+      "Bir konuda fikrin değişti mi son zamanlarda?",
+      "Beni en çok ne rahatlatır?",
+      "Birinden duyduğun en güzel iltifat?",
+      "Şu sıralar en çok neye motive oluyorsun?",
+      "Hayatında 'keşke daha erken yapsaydım' dediğin şey?",
+      "En sevdiğin film/dizi karakteri ve neden?",
+      "Beni ilk kez gerçekten sevdiğini anladığın an?",
+      "Sence ben stresliyken nasıl anlaşılırım?",
+      "Bir günlüğüne benim yerime geçsen neyi farklı yapardın?",
+      "En sevdiğin mevsim ve nedeni?",
+      "Herkesin sevip senin sevmediğin bir şey?",
+      "Sence bende en çekici detay ne?",
+      "İlişkide olmazsa olmazın?",
+      "İkimizle ilgili komik bir 'iç şaka'?",
+      "Bugün bana bir şey söyleyip içinden söylemediğin oldu mu?",
+      "Bu hafta öğrendiğin yeni bir şey?",
+      "Kendini en güvende hissettiğin yer?",
+      "Sence en iyi yaptığın şey ne?",
+      "Bir alışkanlığını değiştirmek zorunda olsan hangisi?",
+      "Hayalindeki ev nasıl olur? (küçük detaylarla)",
+      "Küçükken en çok ne olmak isterdin?",
+      "Bana yapmayı en sevdiğin sürpriz türü?",
+      "Seni en çok güldüren şey ne?",
+      "Birinin sende yanlış anladığını düşündüğün özellik?",
+      "İlişkimizde 'bunu iyi yaptık' dediğin bir şey?",
+      "En sevdiğin yemek ve yanında ne içilir?",
+      "Benimle ilgili en sevdiğin fotoğrafımız hangi an?",
+      "Küçük bir şeyle mutlu olur musun; örnek ver.",
+      "Bir günlüğüne zaman dursa ne yapardın?",
+      "Sence ikimizin ortak süper gücü ne?",
+      "En çok özlediğin şehir/yer?",
+      "Sana iyi gelen bir cümle var mı?",
+      "Bugün kendine 10 üzerinden kaç verirsin ve neden?"
+    ];
+
+    const TOD_DARES = [
+      "15 saniye boyunca en tatlı ses tonunla konuş.",
+      "Bana 3 farklı iltifat yap (hızlı hızlı).",
+      "Kameraya/aynaya bakıp 10 saniye 'reklam sesi' yap: beni öv.",
+      "Şu an olduğun yerde küçük bir dans yap (10 saniye).",
+      "Bana bir şarkı mırıldan (en az 10 saniye).",
+      "En komik taklidini yap (1 kişi/karakter).",
+      "Telefonundaki en son çektiğin fotoğrafı anlat (gösteremiyorsan anlat).",
+      "Bir dakika boyunca sadece fısıldayarak konuş.",
+      "Bana 20 saniyelik mini bir motivasyon konuşması yap.",
+      "En sevdiğin emojilerle (5 emoji) beni anlat, ben tahmin edeyim.",
+      "Kısa bir şiir uydur: içinde benim adım geçsin.",
+      "Bana 10 saniye boyunca hiç gülmeden bakmaya çalış (gülerse kaybedersin).",
+      "Gözlerin kapalıyken 10’a kadar say ve sonra 'seni seviyorum' de.",
+      "Beni anlatan bir film ismi uydur ve afiş sloganı söyle.",
+      "Şu anki duygunu tek kelimeyle söyle ve 10 saniye o duyguyu canlandır.",
+      "Bana bir 'iyi geceler' mesajı hazırla ve yüksek sesle oku.",
+      "3 farklı kahkaha türü yap (minik, kıkır, kötü kahkaha).",
+      "Bir reklam jingle’ı uydur: ikimiz için uygulama tanıt.",
+      "15 saniye boyunca robot gibi konuş.",
+      "Bana 5 saniyede 5 tane sevdiğin şey söyle (hızlı).",
+      "Kısa bir 'spor spikeri' gibi beni öv (10 saniye).",
+      "Bir dakika boyunca sadece 'evet' ve 'hayır' ile cevap ver.",
+      "Kendi kendine alkış al: 10 saniye 'sahnedeymiş' gibi selam ver.",
+      "Bir hayvan sesi seç ve 10 saniye boyunca o hayvan ol.",
+      "Bana 10 saniyelik 'haber spikeri' gibi gün özeti yap.",
+      "En sevdiğin tatlıyı 3 kelimeyle öv.",
+      "Bana 3 tane komik lakap uydur ve birini seç.",
+      "Şu anki ortamda en yakın objeyi 'mikrofon' yapıp şarkı söyle (10 sn).",
+      "Bir sonraki buluşmada yapacağın küçük bir sürprizi söyle (ipuçlu).",
+      "Bana 'teşekkür ederim' demenin 5 farklı yolunu söyle.",
+      "Kısa bir hikaye anlat: içinde 'kahve' ve 'yağmur' olsun.",
+      "20 saniye boyunca en ciddî halinle saçma bir şey savun (ör: pizza kahvaltıdır).",
+      "Bana 10 saniye boyunca sadece 'mmm' diyerek tepki ver.",
+      "Kısa bir rap dene: 2 satır.",
+      "Bir dakikalık 'ASMR' denemesi yap (çok abartmadan).",
+      "Şu an bir emoji seç ve 10 saniye o emoji gibi poz ver.",
+      "Bir film repliğini romantik hale çevirip söyle.",
+      "Benden 1 soru iste: 'bana şunu sor' de.",
+      "Bana 10 saniye boyunca İngilizce/Türkçe karışık komik konuş.",
+      "Beni güldürmek için tek cümlelik şaka yap."
+    ];
+
+    /* MENU */
+    const menuBtn = document.getElementById("menuBtn");
+    const sideMenu = document.getElementById("sideMenu");
+    const actionBtn = document.getElementById("actionBtn");
+
+    menuBtn.onclick = (e) => {
+      e.stopPropagation();
+      sideMenu.classList.toggle("open");
+    };
+
+    document.addEventListener("click", (e) => {
+      if (!sideMenu.contains(e.target) && !menuBtn.contains(e.target)) {
+        sideMenu.classList.remove("open");
+      }
+    });
+
+    /* GAME TABS */
+    const panels = {
+      hangman: document.getElementById("panel_hangman"),
+      ttt: document.getElementById("panel_ttt"),
+      rps: document.getElementById("panel_rps"),
+      wc: document.getElementById("panel_wc"),
+      tot: document.getElementById("panel_tot"),
+      tod: document.getElementById("panel_tod")
+    };
+
+    function setActiveGame(key) {
+      Object.keys(panels).forEach((k) => {
+        panels[k].classList.toggle("hidden", k !== key);
+        document.getElementById("tab_" + k).classList.toggle("active", k === key);
+      });
+      localStorage.setItem("activeGame", key);
+    }
+
+    document.querySelectorAll(".gameTab").forEach((btn) => {
+      btn.addEventListener("click", () => setActiveGame(btn.dataset.game));
+    });
+
+    setActiveGame(localStorage.getItem("activeGame") || "hangman");
+
+    /* SELECT */
+    function setupRefs() {
+      state.chatRef = ref(db, "rooms/" + room + "/chat");
+      state.presenceRef = (u) => ref(db, "rooms/" + room + "/presence/" + u);
+      state.typingRef = ref(db, "rooms/" + room + "/typing");
+      state.hangmanRef = ref(db, "rooms/" + room + "/games/hangman");
+      state.tttRef = ref(db, "rooms/" + room + "/games/tictactoe");
+      state.rpsRef = ref(db, "rooms/" + room + "/games/rps");
+      state.wcRef = ref(db, "rooms/" + room + "/games/wordchain");
+      state.totRef = ref(db, "rooms/" + room + "/games/thisorthat");
+      state.todRef = ref(db, "rooms/" + room + "/games/truthordare");
+      state.actionModeRef = ref(db, "rooms/" + room + "/actionMode");
+      state.actionScoresRef = ref(db, "rooms/" + room + "/actionScores");
+      state.actionMetaRef = ref(db, "rooms/" + room + "/actionMeta");
+    }
+
+    async function ensureDefaults() {
+      // Hangman default
+      {
+        const snap = await get(state.hangmanRef);
+        if (!snap.exists()) {
+          const w = WORDS[Math.floor(Math.random() * WORDS.length)];
+          await set(state.hangmanRef, {
+            word: w,
+            lives: 5,
+            turn: "Melek",
+            display: Array.from({ length: w.length }, () => "_"),
+            guessed: [],
+            status: "playing"
+          });
+        }
+      }
+
+      // TicTacToe default
+      {
+        const snap = await get(state.tttRef);
+        if (!snap.exists()) {
+          await set(state.tttRef, {
+            board: Array.from({ length: 9 }, () => ""),
+            turn: "X",
+            winner: "",
+            moves: 0
+          });
+        }
+      }
+
+      // RPS default
+      {
+        const snap = await get(state.rpsRef);
+        if (!snap.exists()) {
+          await set(state.rpsRef, {
+            round: 1,
+            choices: { Melek: "", "Gökhan": "" },
+            result: "",
+            scores: { Melek: 0, "Gökhan": 0 }
+          });
+        }
+      }
+
+      // Word chain default
+      {
+        const snap = await get(state.wcRef);
+        if (!snap.exists()) {
+          const start = WORDCHAIN_START[Math.floor(Math.random() * WORDCHAIN_START.length)];
+          await set(state.wcRef, {
+            required: start,
+            lastWord: "",
+            turn: "Melek",
+            history: [],
+            status: "playing"
+          });
+        }
+      }
+
+      // This or that default
+      {
+        const snap = await get(state.totRef);
+        if (!snap.exists()) {
+          const q = THIS_OR_THAT[Math.floor(Math.random() * THIS_OR_THAT.length)];
+          await set(state.totRef, {
+            round: 1,
+            prompt: { a: q.a, b: q.b },
+            votes: { Melek: "", "Gökhan": "" },
+            result: ""
+          });
+        }
+      }
+
+      // Truth or dare default
+      {
+        const snap = await get(state.todRef);
+        if (!snap.exists()) {
+          await set(state.todRef, {
+            round: 1,
+            turn: "Melek",
+            phase: "await_choice", // await_choice | shown
+            type: "",
+            prompt: "",
+            promptId: -1,
+            usedTruth: [],
+            usedDare: []
+          });
+        }
+      }
+
+      // Action mode default
+      {
+        const snap = await get(state.actionModeRef);
+        if (!snap.exists()) {
+          await set(state.actionModeRef, { active: false });
+        }
+      }
+
+      // Action scores default
+      {
+        const snap = await get(state.actionScoresRef);
+        if (!snap.exists()) {
+          await set(state.actionScoresRef, { Melek: 0, "Gökhan": 0 });
+        }
+      }
+
+      // Action meta default
+      {
+        const snap = await get(state.actionMetaRef);
+        if (!snap.exists()) {
+          await set(state.actionMetaRef, { usedClueWordIds: [] });
+        }
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      const txt = document.getElementById("toastText");
+      txt.textContent = msg;
+      t.style.display = "flex";
+      clearTimeout(window.__toastTm);
+      window.__toastTm = setTimeout(() => {
+        t.style.display = "none";
+      }, 1600);
+    }
+
+    async function selectUser(u) {
+      user = u;
+      room = (document.getElementById("roomInput").value || "test").trim() || "test";
+
+      setupRefs();
+
+      document.getElementById("select").style.display = "none";
+      document.getElementById("app").style.display = "block";
+
+      set(state.presenceRef(user), { online: true });
+      onDisconnect(state.presenceRef(user)).set({ online: false });
+
+      await ensureDefaults();
+      listenAll();
+      setupGameHandlers();
+
+      // Gökhan için aksiyon modu butonu
+      actionBtn.style.display = (user === "Gökhan") ? "block" : "none";
+    }
+
+    const pwBox = document.getElementById("pwBox");
+    const pwInput = document.getElementById("pwInput");
+    document.getElementById("pickMelek").onclick = () => {
+      pwBox.classList.add("hidden");
+      selectUser("Melek");
+    };
+
+    document.getElementById("pickGokhan").onclick = () => {
+      pwBox.classList.remove("hidden");
+      pwInput.value = "";
+      pwInput.focus();
+    };
+
+    document.getElementById("pwCancel").onclick = () => {
+      pwBox.classList.add("hidden");
+      pwInput.value = "";
+    };
+
+    async function tryGokhanLogin() {
+      const pw = pwInput.value;
+      if (pw !== GOKHAN_PASSWORD) {
+        showToast("Şifre yanlış");
+        return;
+      }
+      pwBox.classList.add("hidden");
+      await selectUser("Gökhan");
+    }
+    document.getElementById("pwOk").onclick = tryGokhanLogin;
+    pwInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") tryGokhanLogin();
+    });
+
+    /* LISTEN */
+    function listenAll() {
+      listenChat();
+      listenTyping();
+      listenPresence();
+      listenHangman();
+      listenTTT();
+      listenRPS();
+      listenWordChain();
+      listenThisOrThat();
+      listenTruthOrDare();
+      listenActionMode();
+      listenScores();
+    }
+
+    /* CHAT */
+    let cachedMsgs = [];
+    function listenChat() {
+      onValue(state.chatRef, (snap) => {
+        const data = snap.val();
+        const box = document.getElementById("messages");
+        box.innerHTML = "";
+        if (!data) {
+          cachedMsgs = [];
+          return;
+        }
+
+        const msgs = [];
+        snap.forEach((child) => {
+          msgs.push({ key: child.key, val: child.val() || {} });
+        });
+
+        msgs.sort((a, b) => {
+          const at = a.val.ts || 0;
+          const bt = b.val.ts || 0;
+          if (at !== bt) return at - bt;
+          return String(a.key).localeCompare(String(b.key));
+        });
+        cachedMsgs = msgs;
+
+        msgs.forEach(({ val: m }) => {
+          const row = document.createElement("div");
+          row.className = "msgRow " + (m.u === user ? "right" : "left");
+          row.innerHTML = `
+            <div class="name">${m.u}</div>
+            <div class="bubble ${m.u === user ? "meBubble" : ""}">${m.m}</div>
+          `;
+          box.appendChild(row);
+        });
+
+        box.scrollTop = box.scrollHeight;
+        missionCheckFromMessages();
+      });
+    }
+
+    let currentAction = { active: false };
+    let actionTickTimer = null;
+    let wcMission = { attempts: 0, success: false, fail: false, startedAt: 0, target: "", limit: 0 };
+
+    function formatMMSS(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return mm + ":" + ss;
+    }
+
+    function actionTitle(type) {
+      if (type === 1) return "Max 7 karakter";
+      if (type === 2) return "Tek kelime";
+      if (type === 3) return "Gecikmeli mesaj";
+      if (type === 4) return "Gizli görev";
+      if (type === 5) return "3 ipucu tahmin";
+      return "Oyun modu";
+    }
+
+    function actionDesc(mode) {
+      if (!mode?.active) return "";
+      if (mode.type === 1) return "Her mesaj en fazla 7 karakter.";
+      if (mode.type === 2) return "Her mesaj tek kelime olmalı.";
+      if (mode.type === 3) return "Mesajlar 3–10 sn sonra gönderilir.";
+      if (mode.type === 4) {
+        if (user === "Gökhan") {
+          const m = mode.mission || {};
+          const target = (m.target || "").toUpperCase();
+          const limit = m.limit || 3;
+          const left = Math.max(0, limit - (wcMission.attempts || 0));
+          if (wcMission.success) return "Görev tamamlandı 🎉";
+          if (wcMission.fail) return "Görev başarısız 😅";
+          return "Görev: " + limit + " mesaj içinde '" + target + "' dedirt.\nKalan deneme: " + left;
+        }
+        return "Biriniz gizli görevi tamamlamaya çalışıyor...";
+      }
+      if (mode.type === 5) {
+        const clues = Array.isArray(mode.clues) ? mode.clues : [];
+        if (mode.winner) return "Kazanan: " + mode.winner + " (+1)\nYeni kelime için süre bitince tekrar başlat.";
+        return "3 ipucu:\n1) " + (clues[0] || "-") + "\n2) " + (clues[1] || "-") + "\n3) " + (clues[2] || "-") + "\nİlk doğru tahmin +1 puan.";
+      }
+      return "";
+    }
+
+    function applyActionModeUI(mode) {
+      const banner = document.getElementById("actionBanner");
+      const title = document.getElementById("actionBannerTitle");
+      const desc = document.getElementById("actionBannerDesc");
+      const timer = document.getElementById("actionBannerTimer");
+
+      if (!mode?.active) {
+        document.body.classList.remove("action-mode");
+        banner.classList.add("hidden");
+        clearInterval(actionTickTimer);
+        actionTickTimer = null;
+        return;
+      }
+
+      document.body.classList.add("action-mode");
+      banner.classList.remove("hidden");
+      title.textContent = "⚡ Aksiyon: " + actionTitle(mode.type);
+      desc.textContent = actionDesc(mode);
+      timer.textContent = formatMMSS((mode.endsAt || Date.now()) - Date.now());
+
+      clearInterval(actionTickTimer);
+      actionTickTimer = setInterval(() => {
+        const remaining = (currentAction?.endsAt || Date.now()) - Date.now();
+        timer.textContent = formatMMSS(remaining);
+        if (remaining <= 0) {
+          // Süre bitti: ekranda geri dönsün; DB kapatma işini Gökhan dener.
+          if (user === "Gökhan") {
+            runTransaction(state.actionModeRef, (m) => {
+              if (!m?.active) return m;
+              if ((m.endsAt || 0) > Date.now()) return m;
+              return { active: false };
+            });
+          }
+        }
+        // Gizli görev UI güncelle (Gökhan tarafında canlı)
+        if (currentAction?.active && currentAction.type === 4) {
+          desc.textContent = actionDesc(currentAction);
+        }
+      }, 500);
+    }
+
+    function listenActionMode() {
+      onValue(state.actionModeRef, (snap) => {
+        const m = snap.val() || { active: false };
+        currentAction = m;
+
+        if (!m.active || m.type !== 5) {
+          window.__lastActionWinner = "";
+        }
+
+        if (m.active && m.type === 4) {
+          // Görev sayacı sıfırla (mod başlangıcında)
+          wcMission = {
+            attempts: 0,
+            success: false,
+            fail: false,
+            startedAt: m.startedAt || Date.now(),
+            target: m.mission?.target || "",
+            limit: m.mission?.limit || 3
+          };
+        }
+
+        applyActionModeUI(m);
+
+        // Kazananı herkes görsün (tip 5 için)
+        if (m.active && m.type === 5 && m.winner && m.winner !== window.__lastActionWinner) {
+          window.__lastActionWinner = m.winner;
+          showToast("Kazanan: " + m.winner + " (+1)");
+        }
+      });
+    }
+
+    function sendMessage() {
+      const input = document.getElementById("text");
+      const t = input.value.trim();
+      if (!t) return;
+
+      if (currentAction?.active) {
+        const type = currentAction.type;
+        if (type === 1) {
+          if (t.length > 7) { showToast("Max 7 karakter"); return; }
+        } else if (type === 2) {
+          const parts = t.split(/\s+/).filter(Boolean);
+          if (parts.length !== 1) { showToast("Tek kelime olmalı"); return; }
+        } else if (type === 3) {
+          queueDelayedSend(t);
+          input.value = "";
+          return;
+        }
+      }
+
+      push(state.chatRef, { u: user, m: t, ts: Date.now() });
+      input.value = "";
+
+      // 3 ipucu tahmin: ilk doğru tahmin +1
+      if (currentAction?.active && currentAction.type === 5) {
+        checkClueGuess(t);
+      }
+
+      // Gizli görev: Gökhan'ın görevi, Melek'in mesajlarını izler (local)
+      if (currentAction?.active && currentAction.type === 4 && user === "Gökhan") {
+        // nothing on own send
+      }
+    }
+
+    document.getElementById("sendBtn").onclick = sendMessage;
+    document.getElementById("text").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    function queueDelayedSend(msg) {
+      const delayMs = 3000 + Math.floor(Math.random() * 7001); // 3-10 sn
+      showToast("Mesaj " + Math.ceil(delayMs / 1000) + " sn sonra gidecek");
+      setTimeout(() => {
+        push(state.chatRef, { u: user, m: msg, ts: Date.now(), delayed: true });
+      }, delayMs);
+    }
+
+    /* TYPING */
+    document.getElementById("text").addEventListener("input", () => {
+      set(ref(db, "rooms/" + room + "/typing/" + user), { t: true });
+      clearTimeout(window.tp);
+      window.tp = setTimeout(() => {
+        set(ref(db, "rooms/" + room + "/typing/" + user), { t: false });
+      }, 800);
+    });
+
+    function listenTyping() {
+      onValue(state.typingRef, (snap) => {
+        const d = snap.val() || {};
+        const other = Object.keys(d).find((k) => k !== user && d[k]?.t);
+        const box = document.getElementById("typing");
+        const text = document.getElementById("typingText");
+        if (!other) {
+          box.classList.add("hidden");
+          return;
+        }
+        box.classList.remove("hidden");
+        text.innerText = other + " yazıyor...";
+      });
+    }
+
+    /* PRESENCE */
+    function listenPresence() {
+      onValue(ref(db, "rooms/" + room + "/presence"), (snap) => {
+        const d = snap.val() || {};
+        const online = Object.keys(d).filter((k) => d[k]?.online);
+        document.getElementById("statusBox").innerText =
+          "Oda: " + room + " • Online: " + (online.length ? online.join(", ") : "-");
+      });
+    }
+
+    /* SCORES */
+    function listenScores() {
+      onValue(state.actionScoresRef, (snap) => {
+        const s = snap.val() || {};
+        document.getElementById("scoreMelek").textContent = String(s.Melek || 0);
+        document.getElementById("scoreGokhan").textContent = String(s["Gökhan"] || 0);
+      });
+    }
+
+    /* =========================
+       GAME: HANGMAN
+    ========================== */
+    let hangmanState = null;
+
+    function listenHangman() {
+      onValue(state.hangmanRef, (snap) => {
+        const g = snap.val();
+        if (!g) return;
+        hangmanState = g;
+        document.getElementById("hangWord").innerText = (g.display || []).join(" ");
+        document.getElementById("hangLives").innerText = "❤️".repeat(Math.max(0, g.lives || 0));
+        document.getElementById("turnInfo").innerText = "Sıra: " + (g.turn || "...");
+
+        const info = document.getElementById("gameInfo");
+        if (g.status === "won") info.innerText = "Bitti: Kazanıldı 🎉";
+        else if (g.status === "lost") info.innerText = "Bitti: Kaybedildi 😅 Kelime: " + g.word;
+        else info.innerText = "";
+      });
+    }
+
+    async function hangmanNewGame(customWord) {
+      const w0 = (customWord || "").trim().toLowerCase();
+      const w = w0 || WORDS[Math.floor(Math.random() * WORDS.length)];
+      await set(state.hangmanRef, {
+        word: w,
+        lives: 5,
+        turn: "Melek",
+        display: Array.from({ length: w.length }, () => "_"),
+        guessed: [],
+        status: "playing"
+      });
+    }
+
+    async function hangmanGuess(letter) {
+      const l = (letter || "").trim().toLowerCase();
+      if (!l || l.length !== 1) return;
+
+      await runTransaction(state.hangmanRef, (g) => {
+        if (!g) return g;
+        if (g.status && g.status !== "playing") return g;
+        if (g.turn !== user) return g;
+
+        g.guessed = Array.isArray(g.guessed) ? g.guessed : [];
+        if (g.guessed.includes(l)) return g;
+        g.guessed.push(l);
+
+        const word = (g.word || "").toLowerCase();
+        g.display = Array.isArray(g.display) ? g.display : Array.from({ length: word.length }, () => "_");
+
+        let found = false;
+        for (let i = 0; i < word.length; i++) {
+          if (word[i] === l) {
+            g.display[i] = l;
+            found = true;
+          }
+        }
+        if (!found) g.lives = (g.lives || 0) - 1;
+
+        const won = g.display.every((c) => c !== "_");
+        if (won) g.status = "won";
+        if ((g.lives || 0) <= 0) g.status = "lost";
+
+        g.turn = g.turn === "Melek" ? "Gökhan" : "Melek";
+        return g;
+      });
+    }
+
+    /* =========================
+       GAME: TIC TAC TOE
+    ========================== */
+    let tttState = null;
+
+    function renderTTT(board) {
+      const grid = document.getElementById("tttGrid");
+      if (!grid.dataset.ready) {
+        grid.innerHTML = "";
+        for (let i = 0; i < 9; i++) {
+          const btn = document.createElement("button");
+          btn.className = "tttCell";
+          btn.dataset.idx = String(i);
+          btn.addEventListener("click", () => tttMove(i));
+          grid.appendChild(btn);
+        }
+        grid.dataset.ready = "1";
+      }
+
+      const cells = grid.querySelectorAll(".tttCell");
+      cells.forEach((c) => {
+        const idx = Number(c.dataset.idx);
+        c.textContent = board?.[idx] || "";
+      });
+    }
+
+    function tttWinner(board) {
+      const lines = [
+        [0,1,2], [3,4,5], [6,7,8],
+        [0,3,6], [1,4,7], [2,5,8],
+        [0,4,8], [2,4,6]
+      ];
+      for (const [a,b,c] of lines) {
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
+      }
+      return "";
+    }
+
+    function myMark() {
+      // Basit eşleştirme: Melek=X, Gökhan=O
+      return user === "Melek" ? "X" : "O";
+    }
+
+    function listenTTT() {
+      onValue(state.tttRef, (snap) => {
+        const g = snap.val();
+        if (!g) return;
+        tttState = g;
+        const board = Array.isArray(g.board) ? g.board : Array.from({ length: 9 }, () => "");
+        renderTTT(board);
+
+        const info = document.getElementById("tttInfo");
+        if (g.winner) info.innerText = "Kazanan: " + g.winner + " (" + (g.winner === "X" ? "Melek" : "Gökhan") + ")";
+        else if ((g.moves || 0) >= 9) info.innerText = "Berabere.";
+        else info.innerText = "Sıra: " + (g.turn || "X") + " • Sen: " + myMark();
+      });
+    }
+
+    async function tttReset() {
+      await set(state.tttRef, {
+        board: Array.from({ length: 9 }, () => ""),
+        turn: "X",
+        winner: "",
+        moves: 0
+      });
+    }
+
+    async function tttMove(idx) {
+      await runTransaction(state.tttRef, (g) => {
+        if (!g) return g;
+        g.board = Array.isArray(g.board) ? g.board : Array.from({ length: 9 }, () => "");
+        g.turn = g.turn || "X";
+        g.winner = g.winner || "";
+        g.moves = g.moves || 0;
+
+        if (g.winner) return g;
+        if (g.moves >= 9) return g;
+        if (g.board[idx]) return g;
+
+        const mark = myMark();
+        if (g.turn !== mark) return g;
+
+        g.board[idx] = mark;
+        g.moves += 1;
+
+        const w = tttWinner(g.board);
+        if (w) {
+          g.winner = w;
+          return g;
+        }
+
+        if (g.moves >= 9) return g;
+        g.turn = g.turn === "X" ? "O" : "X";
+        return g;
+      });
+    }
+
+    /* =========================
+       GAME: ROCK PAPER SCISSORS
+    ========================== */
+    let rpsState = null;
+
+    function rpsText(x) {
+      if (x === "rock") return "Taş";
+      if (x === "paper") return "Kağıt";
+      if (x === "scissors") return "Makas";
+      return "";
+    }
+
+    function rpsOutcome(a, b) {
+      // returns: "draw" | "A" | "B"
+      if (a === b) return "draw";
+      if (a === "rock" && b === "scissors") return "A";
+      if (a === "paper" && b === "rock") return "A";
+      if (a === "scissors" && b === "paper") return "A";
+      return "B";
+    }
+
+    function listenRPS() {
+      onValue(state.rpsRef, (snap) => {
+        const g = snap.val();
+        if (!g) return;
+        rpsState = g;
+
+        const choices = g.choices || { Melek: "", "Gökhan": "" };
+        const scores = g.scores || { Melek: 0, "Gökhan": 0 };
+
+        const mine = choices?.[user] || "";
+        const otherUser = user === "Melek" ? "Gökhan" : "Melek";
+        const other = choices?.[otherUser] || "";
+
+        const info = document.getElementById("rpsInfo");
+        const result = g.result || "";
+
+        if (result) info.innerText = "Tur #" + (g.round || 1) + " • " + result;
+        else if (mine && !other) info.innerText = "Tur #" + (g.round || 1) + " • Seçtin: " + rpsText(mine) + " (diğerini bekliyor)";
+        else if (!mine && other) info.innerText = "Tur #" + (g.round || 1) + " • Diğer oyuncu seçti (sıra sende)";
+        else if (mine && other) info.innerText = "Tur #" + (g.round || 1) + " • Sonuç hesaplanıyor...";
+        else info.innerText = "Tur #" + (g.round || 1) + " • Seçimini yap";
+
+        document.getElementById("rpsScore").innerText =
+          "Skor • Melek: " + (scores.Melek || 0) + " | Gökhan: " + (scores["Gökhan"] || 0);
+      });
+    }
+
+    async function rpsPick(choice) {
+      if (!choice) return;
+      await runTransaction(state.rpsRef, (g) => {
+        if (!g) return g;
+        g.round = g.round || 1;
+        g.choices = g.choices || { Melek: "", "Gökhan": "" };
+        g.scores = g.scores || { Melek: 0, "Gökhan": 0 };
+        g.result = g.result || "";
+
+        if (g.result) return g; // tur bitmiş; önce "Sonraki Tur"
+        if (g.choices[user]) return g; // zaten seçmiş
+
+        g.choices[user] = choice;
+
+        const otherUser = user === "Melek" ? "Gökhan" : "Melek";
+        const a = g.choices.Melek;
+        const b = g.choices["Gökhan"];
+        if (a && b) {
+          const out = rpsOutcome(a, b);
+          if (out === "draw") g.result = "Berabere • (" + rpsText(a) + " - " + rpsText(b) + ")";
+          else if (out === "A") { g.scores.Melek += 1; g.result = "Melek kazandı • (" + rpsText(a) + " - " + rpsText(b) + ")"; }
+          else { g.scores["Gökhan"] += 1; g.result = "Gökhan kazandı • (" + rpsText(a) + " - " + rpsText(b) + ")"; }
+        } else if (g.choices[otherUser]) {
+          // other picked already, but (a && b) should handle; keep for safety
+        }
+        return g;
+      });
+    }
+
+    async function rpsNextRound() {
+      await runTransaction(state.rpsRef, (g) => {
+        if (!g) return g;
+        g.round = (g.round || 1) + 1;
+        g.choices = { Melek: "", "Gökhan": "" };
+        g.result = "";
+        g.scores = g.scores || { Melek: 0, "Gökhan": 0 };
+        return g;
+      });
+    }
+
+    /* =========================
+       GAME: WORD CHAIN
+    ========================== */
+    let wcState = null;
+
+    function normalizeTrWord(s) {
+      const t = (s || "").trim().toLocaleLowerCase("tr-TR");
+      // Harf dışında her şeyi at (Türkçe harfler dahil)
+      const only = t.replace(/[^a-zçğıöşüı]/g, "");
+      return only;
+    }
+
+    function listenWordChain() {
+      onValue(state.wcRef, (snap) => {
+        const g = snap.val();
+        if (!g) return;
+        wcState = g;
+
+        const req = g.required || "";
+        const last = g.lastWord || "";
+        const turn = g.turn || "Melek";
+        const hist = Array.isArray(g.history) ? g.history : [];
+
+        const info = document.getElementById("wcInfo");
+        const reqText = req ? ("Bu tur '" + req.toUpperCase() + "' ile başla") : "Serbest";
+        const lastText = last ? ("Son: " + last) : "Henüz kelime yok";
+        info.innerText = "Sıra: " + turn + " • " + reqText + " • " + lastText;
+
+        const list = document.getElementById("wcHistory");
+        list.innerHTML = "";
+        hist.slice(-30).reverse().forEach((x) => {
+          const div = document.createElement("div");
+          div.className = "wcItem";
+          div.innerHTML = `<b>${x.u}</b>: ${x.w}<div class="wcMeta">${x.t || ""}</div>`;
+          list.appendChild(div);
+        });
+      });
+    }
+
+    async function wcNewGame() {
+      const start = WORDCHAIN_START[Math.floor(Math.random() * WORDCHAIN_START.length)];
+      await set(state.wcRef, {
+        required: start,
+        lastWord: "",
+        turn: "Melek",
+        history: [],
+        status: "playing"
+      });
+    }
+
+    async function wcPlay(wordRaw) {
+      const w = normalizeTrWord(wordRaw);
+      if (!w || w.length < 2) return;
+
+      await runTransaction(state.wcRef, (g) => {
+        if (!g) return g;
+        if (g.status && g.status !== "playing") return g;
+
+        g.turn = g.turn || "Melek";
+        if (g.turn !== user) return g;
+
+        g.required = g.required || "";
+        g.history = Array.isArray(g.history) ? g.history : [];
+
+        if (g.required && w[0] !== g.required) return g;
+        if (g.history.some((x) => x?.w === w)) return g;
+
+        const lastLetter = w[w.length - 1];
+        g.lastWord = w;
+        g.required = lastLetter;
+        g.history.push({ u: user, w, t: new Date().toLocaleString("tr-TR") });
+        g.turn = g.turn === "Melek" ? "Gökhan" : "Melek";
+        return g;
+      });
+    }
+
+    /* =========================
+       GAME: THIS OR THAT
+    ========================== */
+    let totState = null;
+
+    function listenThisOrThat() {
+      onValue(state.totRef, (snap) => {
+        const g = snap.val();
+        if (!g) return;
+        totState = g;
+
+        const a = g.prompt?.a || "A";
+        const b = g.prompt?.b || "B";
+        const votes = g.votes || { Melek: "", "Gökhan": "" };
+        const me = votes[user] || "";
+        const otherUser = user === "Melek" ? "Gökhan" : "Melek";
+        const other = votes[otherUser] || "";
+
+        document.getElementById("totPrompt").innerText = "A: " + a + "\nB: " + b;
+
+        const aBtn = document.getElementById("totA");
+        const bBtn = document.getElementById("totB");
+        aBtn.textContent = "A • " + a;
+        bBtn.textContent = "B • " + b;
+
+        aBtn.classList.toggle("primary", me === "A");
+        bBtn.classList.toggle("primary", me === "B");
+
+        const info = document.getElementById("totInfo");
+        if (g.result) {
+          info.innerText = "Tur #" + (g.round || 1) + " • " + g.result;
+        } else if (me && !other) {
+          info.innerText = "Tur #" + (g.round || 1) + " • Seçtin (" + me + "). Diğerini bekliyor...";
+        } else if (!me && other) {
+          info.innerText = "Tur #" + (g.round || 1) + " • Diğer oyuncu seçti. Sıra sende.";
+        } else if (me && other) {
+          info.innerText = "Tur #" + (g.round || 1) + " • Sonuç hesaplanıyor...";
+        } else {
+          info.innerText = "Tur #" + (g.round || 1) + " • Seçimini yap";
+        }
+      });
+    }
+
+    async function totVote(choice) {
+      await runTransaction(state.totRef, (g) => {
+        if (!g) return g;
+        g.round = g.round || 1;
+        g.prompt = g.prompt || { a: "A", b: "B" };
+        g.votes = g.votes || { Melek: "", "Gökhan": "" };
+        g.result = g.result || "";
+
+        if (g.result) return g;
+        if (g.votes[user]) return g;
+        g.votes[user] = choice;
+
+        const aCount = (g.votes.Melek === "A") + (g.votes["Gökhan"] === "A");
+        const bCount = (g.votes.Melek === "B") + (g.votes["Gökhan"] === "B");
+        if (g.votes.Melek && g.votes["Gökhan"]) {
+          g.result = "A: " + aCount + " • B: " + bCount;
+        }
+        return g;
+      });
+    }
+
+    async function totSetPrompt(aRaw, bRaw) {
+      const a = (aRaw || "").trim();
+      const b = (bRaw || "").trim();
+      if (!a || !b) return;
+      await runTransaction(state.totRef, (g) => {
+        if (!g) return g;
+        g.prompt = { a, b };
+        g.votes = { Melek: "", "Gökhan": "" };
+        g.result = "";
+        return g;
+      });
+    }
+
+    async function totNext() {
+      const q = THIS_OR_THAT[Math.floor(Math.random() * THIS_OR_THAT.length)];
+      await runTransaction(state.totRef, (g) => {
+        if (!g) return g;
+        g.round = (g.round || 1) + 1;
+        g.prompt = { a: q.a, b: q.b };
+        g.votes = { Melek: "", "Gökhan": "" };
+        g.result = "";
+        return g;
+      });
+    }
+
+    /* =========================
+       GAME: TRUTH OR DARE
+    ========================== */
+    let todState = null;
+
+    function pickUnused(list, used) {
+      const usedSet = new Set(Array.isArray(used) ? used : []);
+      if (usedSet.size >= list.length) usedSet.clear(); // havuz biterse sıfırla
+      const candidates = [];
+      for (let i = 0; i < list.length; i++) {
+        if (!usedSet.has(i)) candidates.push(i);
+      }
+      const idx = candidates[Math.floor(Math.random() * candidates.length)];
+      return idx;
+    }
+
+    function listenTruthOrDare() {
+      onValue(state.todRef, (snap) => {
+        const g = snap.val();
+        if (!g) return;
+        todState = g;
+
+        const info = document.getElementById("todInfo");
+        const box = document.getElementById("todPromptBox");
+
+        const phase = g.phase || "await_choice";
+        const turn = g.turn || "Melek";
+        const round = g.round || 1;
+
+        const isMyTurn = (turn === user);
+        const prompt = g.prompt || "";
+        const type = g.type || "";
+
+        if (phase === "await_choice") {
+          info.innerText = "Tur #" + round + " • Sıra: " + turn + (isMyTurn ? " (sen)" : "");
+          box.innerText = isMyTurn
+            ? "Doğruluk mu Cesaret mi seç."
+            : "Diğer oyuncunun seçim yapmasını bekliyor...";
+        } else {
+          info.innerText = "Tur #" + round + " • " + (type === "truth" ? "Doğruluk" : "Cesaret") + " • Sıra: " + turn;
+          box.innerText = prompt || "...";
+        }
+
+        // Buton durumları
+        const truthBtn = document.getElementById("todTruth");
+        const dareBtn = document.getElementById("todDare");
+        const doneBtn = document.getElementById("todDone");
+
+        truthBtn.disabled = !(isMyTurn && phase === "await_choice");
+        dareBtn.disabled = !(isMyTurn && phase === "await_choice");
+        doneBtn.disabled = !(isMyTurn && phase === "shown");
+
+        truthBtn.style.opacity = truthBtn.disabled ? "0.45" : "1";
+        dareBtn.style.opacity = dareBtn.disabled ? "0.45" : "1";
+        doneBtn.style.opacity = doneBtn.disabled ? "0.45" : "1";
+      });
+    }
+
+    async function todChoose(kind) {
+      await runTransaction(state.todRef, (g) => {
+        if (!g) return g;
+        g.round = g.round || 1;
+        g.turn = g.turn || "Melek";
+        g.phase = g.phase || "await_choice";
+        g.usedTruth = Array.isArray(g.usedTruth) ? g.usedTruth : [];
+        g.usedDare = Array.isArray(g.usedDare) ? g.usedDare : [];
+
+        if (g.turn !== user) return g;
+        if (g.phase !== "await_choice") return g;
+
+        const list = kind === "truth" ? TOD_TRUTHS : TOD_DARES;
+        const used = kind === "truth" ? g.usedTruth : g.usedDare;
+        const id = pickUnused(list, used);
+
+        if (kind === "truth") g.usedTruth = [...new Set([...(g.usedTruth || []), id])];
+        else g.usedDare = [...new Set([...(g.usedDare || []), id])];
+
+        g.type = kind;
+        g.promptId = id;
+        g.prompt = list[id];
+        g.phase = "shown";
+        return g;
+      });
+    }
+
+    async function todDone() {
+      await runTransaction(state.todRef, (g) => {
+        if (!g) return g;
+        g.turn = g.turn || "Melek";
+        g.round = g.round || 1;
+        g.phase = g.phase || "await_choice";
+
+        if (g.turn !== user) return g;
+        if (g.phase !== "shown") return g;
+
+        g.round += 1;
+        g.turn = g.turn === "Melek" ? "Gökhan" : "Melek";
+        g.phase = "await_choice";
+        g.type = "";
+        g.prompt = "";
+        g.promptId = -1;
+        return g;
+      });
+    }
+
+    async function todNewGame() {
+      await set(state.todRef, {
+        round: 1,
+        turn: "Melek",
+        phase: "await_choice",
+        type: "",
+        prompt: "",
+        promptId: -1,
+        usedTruth: [],
+        usedDare: []
+      });
+    }
+
+    /* =========================
+       ACTION MODE: START (Gökhan)
+    ========================== */
+    const ACTION_GAMES = [
+      { type: 1 },
+      { type: 2 },
+      { type: 3 },
+      {
+        type: 4,
+        missions: [
+          { target: "patates", limit: 3 },
+          { target: "kahve", limit: 4 },
+          { target: "tamam", limit: 2 },
+          { target: "aşk", limit: 4 },
+          { target: "özledim", limit: 4 },
+          { target: "çikolata", limit: 5 },
+          { target: "istanbul", limit: 4 },
+          { target: "gül", limit: 3 },
+          { target: "mutlu", limit: 4 },
+          { target: "sürpriz", limit: 5 }
+        ]
+      },
+      { type: 5 }
+    ];
+
+    const CLUE_WORDS = [
+      { w: "istanbul", c: ["Türkiye'de bir şehir", "Boğazı var", "Kalabalık ve tarihi"] },
+      { w: "kahve", c: ["İçecek", "Kokusu severim", "Uykuyu açar"] },
+      { w: "çikolata", c: ["Tatlı", "Kakao", "Mutluluk bahanesi"] },
+      { w: "papatya", c: ["Çiçek", "Beyaz yaprak", "Fal yapılır"] },
+      { w: "martı", c: ["Kuş", "Deniz kenarı", "Simitle meşhur"] },
+      { w: "kedi", c: ["Hayvan", "Miyav", "Bağımsız ruh"] },
+      { w: "köpek", c: ["Hayvan", "Sadık", "Havlar"] },
+      { w: "yağmur", c: ["Hava olayı", "Şemsiye", "Toprağın kokusu"] },
+      { w: "günbatımı", c: ["Gökyüzü", "Turuncu tonlar", "Akşamın başlangıcı"] },
+      { w: "yıldız", c: ["Gece", "Parlar", "Dilek tutulur"] },
+      { w: "sinema", c: ["Perde", "Popcorn", "Film izlenir"] },
+      { w: "müzik", c: ["Ritim", "Kulaklık", "Mod değiştirir"] },
+      { w: "balon", c: ["Hafif", "Uçar", "Parti süsü"] },
+      { w: "dondurma", c: ["Soğuk", "Yaz", "Külah"] },
+      { w: "piknik", c: ["Dışarı", "Örtü serilir", "Sandviç"] },
+      { w: "fotoğraf", c: ["Anı", "Kamera", "Galeri"] },
+      { w: "kitap", c: ["Sayfa", "Okunur", "Kokusu var"] },
+      { w: "oyun", c: ["Eğlence", "Kural", "Skor olabilir"] },
+      { w: "dans", c: ["Müzikle", "Hareket", "Ritim"] },
+      { w: "pizza", c: ["Yemek", "Dilimi olur", "Üstü malzemeli"] },
+      { w: "hamburger", c: ["Yemek", "Ekmek arası", "Patatesle gider"] },
+      { w: "patates", c: ["Yemek", "Kızartma", "Ketçap mayonez"] },
+      { w: "çay", c: ["İçecek", "Demlik", "İnce belli"] },
+      { w: "bilet", c: ["Giriş", "Kontrol edilir", "Etkinlik"] },
+      { w: "tatil", c: ["Dinlenme", "Valiz", "Yolculuk"] },
+      { w: "valiz", c: ["Seyahat", "Fermuar", "Kıyafet konur"] },
+      { w: "uçak", c: ["Uçuyor", "Havalimanı", "Pencere koltuğu"] },
+      { w: "tren", c: ["Ray", "Vagon", "İstasyondan geçer"] },
+      { w: "bisiklet", c: ["Pedal", "İki teker", "Kask"] },
+      { w: "telefon", c: ["Arama", "Mesaj", "Şarj"] },
+      { w: "şarj", c: ["Elektrik", "Kablo", "Yüzde dolar"] },
+      { w: "kulaklık", c: ["Müzik", "Kulağa takılır", "Kablo veya kablosuz"] },
+      { w: "ayna", c: ["Yansıma", "Banyo", "Kendini görürsün"] },
+      { w: "parfüm", c: ["Koku", "Sıkılır", "Kalıcı olabilir"] },
+      { w: "çiçek", c: ["Buket", "Hediye", "Kokar"] },
+      { w: "hediye", c: ["Sürpriz", "Paket", "Mutluluk"] },
+      { w: "sürpriz", c: ["Beklenmedik", "Sevindirebilir", "Gizli plan"] },
+      { w: "sevgi", c: ["Duygu", "Kalp", "Paylaşınca artar"] },
+      { w: "mutluluk", c: ["Duygu", "Gülümseme", "İyi his"] },
+      { w: "kalp", c: ["Organ", "Aşk sembolü", "Atar"] },
+      { w: "gül", c: ["Çiçek", "Diken", "Kırmızı denir"] },
+      { w: "şemsiye", c: ["Yağmur", "Açılır", "Islanmamak için"] },
+      { w: "deniz", c: ["Tuzlu", "Dalga", "Sahil"] },
+      { w: "sahil", c: ["Kum", "Deniz kenarı", "Yürüyüş"] },
+      { w: "kum", c: ["Plaj", "Tanecik", "Ayağa yapışır"] },
+      { w: "kar", c: ["Soğuk", "Beyaz", "Kartopu"] },
+      { w: "bahar", c: ["Mevsim", "Çiçeklenme", "Hava ısınır"] },
+      { w: "kış", c: ["Mevsim", "Soğuk", "Mont"] },
+      { w: "mont", c: ["Giyilir", "Soğuk", "Kışlık"] },
+      { w: "yastık", c: ["Uyku", "Kafa", "Yumuşak"] },
+      { w: "battaniye", c: ["Sıcak tutar", "Kış", "Üstüne örtülür"] },
+      { w: "pasta", c: ["Tatlı", "Mum", "Doğum günü"] },
+      { w: "doğumgünü", c: ["Kutlama", "Mum", "Dilek"] },
+      { w: "balık", c: ["Denizde", "Yüzgeç", "Izgara olabilir"] },
+      { w: "kebap", c: ["Yemek", "Şiş", "Acılı olabilir"] },
+      { w: "baklava", c: ["Tatlı", "Şerbet", "Fıstık"] },
+      { w: "simit", c: ["Atıştırmalık", "Susam", "Çayla gider"] },
+      { w: "sokak", c: ["Dışarı", "Yol", "Kalabalık olabilir"] },
+      { w: "park", c: ["Yeşil", "Oturma bankı", "Yürüyüş"] },
+      { w: "şarkı", c: ["Söz", "Melodi", "Dinlenir"] },
+      { w: "gitar", c: ["Enstrüman", "Teller", "Akor"] }
+    ];
+
+    async function pickNextClueWordId() {
+      const res = await runTransaction(state.actionMetaRef, (meta) => {
+        meta = meta || {};
+        meta.usedClueWordIds = Array.isArray(meta.usedClueWordIds) ? meta.usedClueWordIds : [];
+
+        const usedSet = new Set(meta.usedClueWordIds);
+        if (usedSet.size >= CLUE_WORDS.length) {
+          meta.usedClueWordIds = [];
+          usedSet.clear();
+        }
+
+        const candidates = [];
+        for (let i = 0; i < CLUE_WORDS.length; i++) {
+          if (!usedSet.has(i)) candidates.push(i);
+        }
+        const pickId = candidates[Math.floor(Math.random() * candidates.length)];
+        meta.usedClueWordIds.push(pickId);
+        // Son 200 kaydı tut, şişmesin
+        if (meta.usedClueWordIds.length > 200) meta.usedClueWordIds = meta.usedClueWordIds.slice(-200);
+        meta.lastPickClueWordId = pickId;
+        return meta;
+      });
+      return res.snapshot.val()?.lastPickClueWordId ?? Math.floor(Math.random() * CLUE_WORDS.length);
+    }
+
+    async function startActionMode() {
+      if (user !== "Gökhan") return;
+      const pick = ACTION_GAMES[Math.floor(Math.random() * ACTION_GAMES.length)];
+      const now = Date.now();
+      const base = {
+        active: true,
+        type: pick.type,
+        startedBy: user,
+        startedAt: now,
+        endsAt: now + 120000
+      };
+
+      if (pick.type === 5) {
+        const id = await pickNextClueWordId();
+        const item = CLUE_WORDS[id] || CLUE_WORDS[0];
+        await runTransaction(state.actionModeRef, (m) => {
+          if (m?.active) return m;
+          return {
+            ...base,
+            wordId: id,
+            word: item.w,
+            clues: item.c,
+            winner: ""
+          };
+        });
+        return;
+      }
+
+      await runTransaction(state.actionModeRef, (m) => {
+        if (m?.active) return m;
+        if (pick.type === 4) {
+          const ms = pick.missions || [];
+          const mission = ms[Math.floor(Math.random() * ms.length)] || { target: "patates", limit: 3 };
+          return { ...base, mission };
+        }
+        return base;
+      });
+    }
+
+    actionBtn.onclick = startActionMode;
+
+    function normalizeGuess(s) {
+      return String(s || "").trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, "");
+    }
+
+    async function checkClueGuess(message) {
+      const guess = normalizeGuess(message);
+      if (!guess) return;
+      await runTransaction(state.actionModeRef, (m) => {
+        if (!m?.active) return m;
+        if (m.type !== 5) return m;
+        if (m.winner) return m;
+        const ans = normalizeGuess(m.word);
+        if (guess !== ans) return m;
+        m.winner = user;
+        m.resolvedAt = Date.now();
+        return m;
+      }).then(async (res) => {
+        const m = res.snapshot.val();
+        if (res.committed && m?.winner === user) {
+          await runTransaction(state.actionScoresRef, (s) => {
+            s = s || { Melek: 0, "Gökhan": 0 };
+            s.Melek = s.Melek || 0;
+            s["Gökhan"] = s["Gökhan"] || 0;
+            s[user] = (s[user] || 0) + 1;
+            return s;
+          });
+          showToast("+1 puan!");
+        }
+      });
+    }
+
+    // Gizli görev kontrolü (yalnızca Gökhan UI’sı için, chat akışından türetilir)
+    function missionCheckFromMessages() {
+      if (!(currentAction?.active && currentAction.type === 4 && user === "Gökhan")) return;
+      const startedAt = currentAction.startedAt || wcMission.startedAt || 0;
+      const target = (currentAction.mission?.target || wcMission.target || "").toLocaleLowerCase("tr-TR");
+      const limit = currentAction.mission?.limit || wcMission.limit || 3;
+      if (!target) return;
+      if (wcMission.success || wcMission.fail) return;
+
+      const others = cachedMsgs
+        .map((x) => x.val)
+        .filter((m) => (m?.u === "Melek") && ((m.ts || 0) >= startedAt));
+
+      const attempts = Math.min(limit, others.length);
+      wcMission.attempts = attempts;
+
+      const hit = others.slice(0, limit).some((m) => String(m.m || "").toLocaleLowerCase("tr-TR").includes(target));
+      if (hit) wcMission.success = true;
+      else if (others.length >= limit) wcMission.fail = true;
+
+      // banner refresh
+      if (currentAction?.active) {
+        const desc = document.getElementById("actionBannerDesc");
+        desc.textContent = actionDesc(currentAction);
+      }
+    }
+
+    // Chat güncellendikçe gizli görev ilerlemesini hesapla
+    // (listenChat içinde çağrılır)
+
+    /* WIRE GAME HANDLERS (after select) */
+    function setupGameHandlers() {
+      document.getElementById("guessBtn").onclick = async () => {
+        const input = document.getElementById("letter");
+        await hangmanGuess(input.value);
+        input.value = "";
+      };
+
+      document.getElementById("letter").addEventListener("keydown", async (e) => {
+        if (e.key !== "Enter") return;
+        const input = document.getElementById("letter");
+        await hangmanGuess(input.value);
+        input.value = "";
+      });
+
+      document.getElementById("newHangmanBtn").onclick = async () => {
+        const input = document.getElementById("newWord");
+        await hangmanNewGame(input.value);
+        input.value = "";
+      };
+
+      document.getElementById("tttResetBtn").onclick = tttReset;
+
+      document.querySelectorAll(".rpsBtn").forEach((btn) => {
+        btn.onclick = () => rpsPick(btn.dataset.rps);
+      });
+
+      document.getElementById("rpsNextBtn").onclick = rpsNextRound;
+
+      document.getElementById("wcSendBtn").onclick = async () => {
+        const input = document.getElementById("wcWord");
+        await wcPlay(input.value);
+        input.value = "";
+      };
+      document.getElementById("wcWord").addEventListener("keydown", async (e) => {
+        if (e.key !== "Enter") return;
+        const input = document.getElementById("wcWord");
+        await wcPlay(input.value);
+        input.value = "";
+      });
+      document.getElementById("wcNewBtn").onclick = wcNewGame;
+
+      document.getElementById("totA").onclick = () => totVote("A");
+      document.getElementById("totB").onclick = () => totVote("B");
+      document.getElementById("totSetBtn").onclick = async () => {
+        const a = document.getElementById("totCustomA");
+        const b = document.getElementById("totCustomB");
+        await totSetPrompt(a.value, b.value);
+        a.value = "";
+        b.value = "";
+      };
+      document.getElementById("totNextBtn").onclick = totNext;
+
+      document.getElementById("todTruth").onclick = () => todChoose("truth");
+      document.getElementById("todDare").onclick = () => todChoose("dare");
+      document.getElementById("todDone").onclick = todDone;
+      document.getElementById("todNew").onclick = todNewGame;
+    }
+  </script>
+</body>
+</html>
